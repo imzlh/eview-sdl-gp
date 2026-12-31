@@ -1,0 +1,43 @@
+#include <metal_stdlib>
+#include <simd/simd.h>
+
+using namespace metal;
+
+struct PatternUniform
+{
+    float4 image_and_repeat;
+};
+
+struct main0_in
+{
+    float2 pattern_coord [[user(locn0)]];
+    float4 vertex_color [[user(locn1)]];
+};
+
+struct main0_out
+{
+    float4 frag_color [[color(0)]];
+};
+
+fragment main0_out main0(main0_in input [[stage_in]],
+                         texture2d<float> tex0 [[texture(0)]],
+                         sampler sampler0 [[sampler(0)]],
+                         constant PatternUniform &pattern [[buffer(0)]])
+{
+    float2 size = pattern.image_and_repeat.xy;
+    bool repeat_x = pattern.image_and_repeat.z > 0.5f;
+    bool repeat_y = pattern.image_and_repeat.w > 0.5f;
+    float2 coord = input.pattern_coord;
+    if ((!repeat_x && (coord.x < 0.0f || coord.x >= size.x)) ||
+        (!repeat_y && (coord.y < 0.0f || coord.y >= size.y)))
+        discard_fragment();
+    if (repeat_x) {
+        coord.x -= size.x * floor(coord.x / size.x);
+    }
+    if (repeat_y) {
+        coord.y -= size.y * floor(coord.y / size.y);
+    }
+    main0_out output;
+    output.frag_color = tex0.sample(sampler0, coord / size) * input.vertex_color;
+    return output;
+}

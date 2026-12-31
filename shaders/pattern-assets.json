@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "shader": "SDL_gp pattern fragment",
+  "embedding": "shaders/embed_pattern.py writes three static Uint8 arrays in SDL_gp.h",
+  "assets": [
+    {
+      "asset": "pattern.frag.spv",
+      "source": "pattern.frag.glsl",
+      "source_sha256": "cfe3d802c8eed9fcbd8779539f01df123de8780ff05e0503c97cd8ccf97d72ed",
+      "sha256": "fbb2db802ad29fef88a82e361232c4917e2920ce63830fde323e2b22ace0b941",
+      "code_size": 3168,
+      "array": "_shader_pattern_frag_spv",
+      "format": "SDL_GPU_SHADERFORMAT_SPIRV",
+      "stage": "fragment",
+      "entrypoint": "main"
+    },
+    {
+      "asset": "pattern.frag.dxil",
+      "source": "pattern.frag.hlsl",
+      "source_sha256": "999b83f2e8ff469d6c5bf40daf240529a751d4c288b2272ecc58e801132605a0",
+      "sha256": "c9a5b49f1289bda127fc44609ce906204d740475cf5885b3956ac24c7078d747",
+      "code_size": 4664,
+      "array": "_shader_pattern_frag_dxil",
+      "format": "SDL_GPU_SHADERFORMAT_DXIL",
+      "stage": "fragment",
+      "entrypoint": "main"
+    },
+    {
+      "asset": "pattern.frag.msl",
+      "source": "pattern.frag.msl",
+      "source_sha256": "1f6dfe47c2d725da098835f91459d9644c9ea5a9f1ab5f2e9564bdd6ce6015d7",
+      "sha256": "1f6dfe47c2d725da098835f91459d9644c9ea5a9f1ab5f2e9564bdd6ce6015d7",
+      "code_size": 1177,
+      "array": "_shader_pattern_frag_msl",
+      "format": "SDL_GPU_SHADERFORMAT_MSL",
+      "stage": "fragment",
+      "entrypoint": "main0"
+    }
+  ],
+  "interface": {
+    "varyings": {
+      "0": "float2 pattern_coord",
+      "1": "float4 vertex_color"
+    },
+    "uniform": "16-byte float4 image_and_repeat",
+    "uniform_buffers": 1,
+    "storage_textures": 0,
+    "storage_buffers": 0,
+    "spirv_bindings": "sampler2D[4]: set 2 binding 0; uniform: set 3 binding 0",
+    "dxil_bindings": "t0/s0 space2; b0 space3",
+    "msl_bindings": "texture(0), sampler(0), buffer(0)",
+    "loader_samplers": 4
+  },
+  "compilers": {
+    "spirv": {
+      "provider": "Android NDK r30 prebuilt shader tools, linux-x86_64",
+      "version": [
+        "shaderc v2022.3 8045a61b8c6b79c9fdaa86f36653a824880bab4d",
+        "spirv-tools v2022.4 12f5c853ee9e06ba6565006d8d36ee261a140d91",
+        "glslang 2222fa5818324771ceb99fd8802e54a50a2fb1a4"
+      ],
+      "executable_sha256": "be5a7d03258137ef7b8f15d163f3b528109b4ce672cfd4776d2e5f201ee7eb8a",
+      "arguments": [
+        "--target-env=vulkan1.0",
+        "-fshader-stage=frag",
+        "shaders/pattern.frag.glsl",
+        "-o",
+        "shaders/pattern.frag.spv"
+      ]
+    },
+    "dxil": {
+      "provider": "Microsoft DirectXShaderCompiler official prebuilt Linux release",
+      "release": "v1.10.2611",
+      "version": "libdxcompiler.so: 1.10(5607-b6a4228f)(1.10.2611.19)",
+      "release_url": "https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.10.2611",
+      "archive_url": "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.10.2611/linux_dxc_2026_11_25.x86_x64.tar.gz",
+      "archive_api_url": "https://api.github.com/repos/microsoft/DirectXShaderCompiler/releases/assets/814066621",
+      "archive_sha256": "71ee050836a94a9086dd8dfae37c7aa82e7bec55743f4601c3c38d6fb648f005",
+      "executable_sha256": "32d5dd277688863a94bbf36664505dbb84cffc8b744886e15cd3d0b36ba892e6",
+      "libdxcompiler_sha256": "52876ddc5f6ebbb1e7004c588c36f9751267d0833df154eefe7941576b96a637",
+      "libdxil_sha256": "2d77b4060d48f1fa047725913c2deda4274456c19b5ebb07da6a419324f604f2",
+      "arguments": [
+        "-T",
+        "ps_6_0",
+        "-E",
+        "main",
+        "shaders/pattern.frag.hlsl",
+        "-Fo",
+        "shaders/pattern.frag.dxil"
+      ]
+    },
+    "msl": {
+      "provider": "MSL source, compiled by SDL Metal backend at runtime"
+    }
+  },
+  "verification": {
+    "spirv": "spirv-val --target-env vulkan1.0 shaders/pattern.frag.spv succeeded; disassembly matches declared interface",
+    "dxil": "dxc compile with validator succeeded; dxc -dumpbin shows Pixel Shader main and declared interface",
+    "embedding": "python3 shaders/embed_pattern.py --check succeeded",
+    "runtime": "D3D12 and Metal runtime execution was not performed on this Linux host"
+  }
+}

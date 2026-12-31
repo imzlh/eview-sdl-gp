@@ -83,6 +83,10 @@ Image API:
   // failed, use SDL_GPGetLastError() to get more information about the error.
   SDL_GPImage SDL_GPCreateImage(SDL_Surface *surface);
 
+  // Create an empty sampler/color-target image using the swapchain format.
+  // Its contents are undefined until written or cleared by a render pass.
+  SDL_GPImage SDL_GPCreateRenderImage(int width, int height);
+
   // Destroy an image and free its resources.
   void SDL_GPDestroyImage(SDL_GPImage image);
 
@@ -96,6 +100,10 @@ Image API:
   // Get the height of an image in pixels. Returns 0 if the image is invalid.
   int SDL_GPGetImageHeight(SDL_GPImage image);
 ```
+
+`SDL_GPCreateRenderImage` creates a GPU texture suitable for both sampling and
+rendering. Use `SDL_GPFlushTarget` when flushing into it so viewport and scissor
+coordinates are scaled to the target's actual pixel dimensions.
 
 Shader API:
 
@@ -112,6 +120,41 @@ Shader API:
   // Destroy a shader and free its resources.
   void SDL_GPDestroyShader(SDL_GPShader shader);
 ```
+
+Gradient draws use a separate fragment shader and a shared pipeline per blend
+mode. `SDL_GPDrawGradientTriangles` accepts any finite, ordered stop list; the
+shader batch holds at most `SDL_GP_GRADIENT_STOPS_MAX` stops, and SDL_gp splits
+larger lists into adjacent non-overlapping parameter intervals. Vertex
+`texcoord` values are gradient-local coordinates. The current runtime backend
+loads `shaders/gradient.frag.spv` when the first gradient is drawn and requires
+a GPU driver that accepts SPIR-V. Set `SDL_GP_GRADIENT_SPV_PATH` at compile time
+to use a different asset location. Other painter operations continue to use
+the regular SDL_gp shaders on backends without this gradient asset.
+
+Build optional gradient assets with the `SDL_gp_gradient_shader` CMake target.
+CMake uses `glslc` or `glslangValidator` for SPIR-V, `dxc` and
+`shaders/gradient.frag.hlsl` for DXIL, and Apple's `xcrun metal`/`metallib`
+tools with `shaders/gradient.frag.msl` for a Metal library. Each toolchain is
+detected independently; configure reports enabled and unavailable formats,
+and missing tools do not fail configure or the ordinary build. Generated files
+live in the build tree and install under `share/SDL_gp/shaders`. When CMake can
+build SPIR-V, it defines `SDL_GP_GRADIENT_SPV_PATH` to a relative build asset
+path for linked SDL_gp consumers. The runtime resolves that path from the
+executable directory and then checks the installed `share/SDL_gp/shaders`
+location, so an installed binary does not depend on the build tree. With no
+SPIR-V compiler, CMake defines an empty path and gradient calls report
+unavailable instead of probing a source-tree-relative default path. Standalone
+consumers may set the macro themselves to a staged asset path.
+
+The current runtime loader consumes only SPIR-V. DXIL and Metal assets are
+packaged for backend integration but do not enable gradient rendering on those
+backends until the runtime selects and loads those formats.
+
+Pattern draws use fragment shaders embedded in `SDL_gp.h` for SPIR-V, DXIL, and
+MSL, like the common painter. They do not depend on runtime shader paths or
+optional gradient generation. Metal receives MSL source with entry point
+`main0`. Asset provenance and regeneration commands are in
+[`shaders/README.md`](shaders/README.md).
 
 Pipeline API:
 
@@ -143,9 +186,12 @@ Painter API:
   // Shutdown SDL_GP context.
   void SDL_GPShutdown(void);
 
-  // Begin recoarding draw calls for the current frame. This should be called
-  // after setting up SDL_gp and acquiring a swapchain texture and command
-  // buffer for the current frame.
+  // Begin recording draw calls after SDL_GPSetup. This establishes painter
+  // state only; a command buffer and swapchain texture are not required until
+  // flushing. An offscreen pass may precede swapchain acquisition. Record
+  // sequential targets as Begin -> draw -> FlushTarget -> End, then start the
+  // next pass; each pass may flush into the same command buffer. Balance every
+  // successful Begin with End before submitting the command buffer.
   // If return false then an error occurred and the frame should be skipped,
   // use SDL_GPGetLastError() to get more information about the error.
   bool SDL_GPBegin(int width, int height);
@@ -153,6 +199,13 @@ Painter API:
   // Flush the recorded draw calls to the GPU. Returns false if an error
   // occurred, use SDL_GPGetLastError() to get more information about the error.
   bool SDL_GPFlush(SDL_GPUCommandBuffer *cmd_buffer, SDL_GPUTexture *texture);
+
+  // Flush to a target with explicit actual pixel dimensions. The dimensions
+  // must be positive and match the target texture.
+  bool SDL_GPFlushTarget(SDL_GPUCommandBuffer *cmd_buffer,
+                         SDL_GPUTexture *texture,
+                         int target_width,
+                         int target_height);
 
   // End recording draw calls for the current frame.
   void SDL_GPEnd(void);
