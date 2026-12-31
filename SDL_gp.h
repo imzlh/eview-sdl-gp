@@ -754,6 +754,11 @@ extern "C"
 #define SDL_GP_THREAD_LOCAL _Thread_local
 #endif
 
+// Asserts that the caller is between SDL_GPBegin() and SDL_GPEnd()
+#define _SDL_GP_ASSERT_BEGIN()                                                \
+  SDL_assert(_gp.current_state > 0                                            \
+             && "must be called between SDL_GPBegin() and SDL_GPEnd()")
+
 // Error handling (Private)
 // ----------------------------------------------------------------------------
 
@@ -4382,7 +4387,7 @@ SDL_GPFlushTarget(SDL_GPUCommandBuffer *cmd_buffer,
                   int target_height)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
   SDL_assert(cmd_buffer);
   SDL_assert(texture);
 
@@ -4633,6 +4638,7 @@ void
 SDL_GPEnd()
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
+  SDL_assert(_gp.current_state > 0 && "SDL_GPEnd() called without SDL_GPBegin()");
 
   _gp.state = _gp.states[--_gp.current_state];
 
@@ -4645,7 +4651,7 @@ void
 SDL_GPSetProjection(float left, float right, float bottom, float top)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   float width  = right - left;
   float height = top - bottom;
@@ -4665,7 +4671,7 @@ void
 SDL_GPResetProjection()
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   _gp.state.projection = _SDL_GPDefaultProjection((int)_gp.state.viewport.w,
                                                   (int)_gp.state.viewport.h);
@@ -4678,7 +4684,7 @@ void
 SDL_GPPushTransform()
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
   SDL_assert(_gp.current_transform < SDL_GP_TRANSFORMS_MAX);
 
   _gp.transforms[_gp.current_transform++] = _gp.state.transform;
@@ -4688,7 +4694,7 @@ void
 SDL_GPPopTransform()
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
   SDL_assert(_gp.current_transform > 0);
 
   _gp.state.transform = _gp.transforms[--_gp.current_transform];
@@ -4700,7 +4706,7 @@ void
 SDL_GPResetTransform()
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   _gp.state.transform = SDL_GPCreateMat2x3Identity();
   _gp.state.mvp       = _SDL_GPMulProjectionTransform(&_gp.state.projection,
@@ -4740,7 +4746,7 @@ void
 SDL_GPTranslate(float x, float y)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   // multiply by translate matrix:
   // 1.0f, 0.0f, tx,
@@ -4759,7 +4765,7 @@ void
 SDL_GPRotate(float angle)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   float c = SDL_cosf(angle);
   float s = SDL_sinf(angle);
@@ -4785,7 +4791,7 @@ void
 SDL_GPRotateAt(float angle, float ax, float ay)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   SDL_GPTranslate(ax, ay);
   SDL_GPRotate(angle);
@@ -4796,7 +4802,7 @@ void
 SDL_GPScale(float sx, float sy)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   // Multiply by scale matrix:
   //   sx, 0.0f, 0.0f,
@@ -4815,7 +4821,7 @@ void
 SDL_GPScaleAt(float sx, float sy, float ax, float ay)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   SDL_GPTranslate(ax, ay);
   SDL_GPScale(sx, sy);
@@ -4888,7 +4894,7 @@ void
 SDL_GPSetBlendMode(SDL_GPBlendMode blend_mode)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   _gp.state.blend_mode = blend_mode;
 }
@@ -4897,7 +4903,7 @@ void
 SDL_GPResetBlendMode()
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   _gp.state.blend_mode = SDL_GP_BLENDMODE_NONE;
 }
@@ -4906,7 +4912,7 @@ void
 SDL_GPSetColor(SDL_Color color)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   _gp.state.color = color;
 }
@@ -4915,7 +4921,7 @@ SDL_Color
 SDL_GPGetColor()
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   return _gp.state.color;
 }
@@ -4924,7 +4930,7 @@ void
 SDL_GPResetColor()
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   _gp.state.color = (SDL_Color){ 255, 255, 255, 255 };
 }
@@ -4933,7 +4939,7 @@ void
 SDL_GPSetImage(int channel, SDL_GPImage image)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
   SDL_assert(channel >= 0 && channel < SDL_GP_TEXTURE_SLOTS_MAX);
 
   if (_gp.state.texture.images[channel].id == image.id) {
@@ -4958,7 +4964,7 @@ void
 SDL_GPResetImage(int channel)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
   SDL_assert(channel >= 0 && channel < SDL_GP_TEXTURE_SLOTS_MAX);
 
   SDL_GPSetImage(channel, _gp.white_image);
@@ -4968,7 +4974,7 @@ void
 SDL_GPUnsetImage(int channel)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
   SDL_assert(channel >= 0 && channel < SDL_GP_TEXTURE_SLOTS_MAX);
 
   SDL_GPSetImage(channel, (SDL_GPImage){ .id = SDL_GP_INVALID_ID });
@@ -4978,7 +4984,7 @@ void
 SDL_GPSetSampler(int channel, SDL_GPUSampler *sampler)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
   SDL_assert(channel >= 0 && channel < SDL_GP_TEXTURE_SLOTS_MAX);
 
   _gp.state.texture.samplers[channel] = sampler;
@@ -4988,7 +4994,7 @@ void
 SDL_GPUnsetSampler(int channel)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
   SDL_assert(channel >= 0 && channel < SDL_GP_TEXTURE_SLOTS_MAX);
 
   _gp.state.texture.samplers[channel] = NULL;
@@ -4998,7 +5004,7 @@ void
 SDL_GPResetSampler(int channel)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
   SDL_assert(channel >= 0 && channel < SDL_GP_TEXTURE_SLOTS_MAX);
 
   _gp.state.texture.samplers[channel] = _gp.nearest_samplers;
@@ -5009,7 +5015,7 @@ void
 SDL_GPViewport(int x, int y, int w, int h)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   // If no change in viewport, skip
   if (_gp.state.viewport.x == x && _gp.state.viewport.y == y
@@ -5058,7 +5064,7 @@ void
 SDL_GPResetViewport()
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   SDL_GPViewport(0, 0, _gp.state.frame_size.w, _gp.state.frame_size.h);
 }
@@ -5068,7 +5074,7 @@ void
 SDL_GPScissor(int x, int y, int w, int h)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   // Skip if scissor is the same
   if (_gp.state.scissor.x == x && _gp.state.scissor.y == y
@@ -5110,7 +5116,7 @@ void
 SDL_GPResetScissor()
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   SDL_GPScissor(0, 0, -1, -1);
 }
@@ -5119,7 +5125,7 @@ void
 SDL_GPResetState()
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   SDL_GPResetViewport();
   SDL_GPResetScissor();
@@ -5438,7 +5444,7 @@ _SDL_GPDrawSolid(SDL_GPPrimitiveType primitive_type,
                  Uint32 vertices_count)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   if (vertices_count == 0) {
     return;
@@ -5485,7 +5491,7 @@ void
 SDL_GPClear()
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   // Setup vertices
   Uint32 vertices_count = 6;
@@ -5544,7 +5550,7 @@ SDL_GPDraw(SDL_GPPrimitiveType primitive_type,
            Uint32 vertices_count)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   if (vertices_count == 0) {
     return;
@@ -6001,7 +6007,7 @@ void
 SDL_GPDrawFilledRects(const SDL_GPRect *rects, Uint32 count)
 {
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   if (count == 0) {
     return;
@@ -6095,7 +6101,7 @@ SDL_GPDrawTexturedRects(int channel,
 {
   SDL_assert(channel >= 0 && channel < SDL_GP_TEXTURE_SLOTS_MAX);
   SDL_assert(_gp.initialized == _SDL_GP_INIT_COOKIE);
-  SDL_assert(_gp.current_state > 0);
+  _SDL_GP_ASSERT_BEGIN();
 
   // Get image info
   SDL_GPImage image = _gp.state.texture.images[channel];
